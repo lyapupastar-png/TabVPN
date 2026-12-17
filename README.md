@@ -9,8 +9,10 @@ touching any other tabs.
 
 ## Installation
 
-Download the latest release for your OS from the
-[Releases page](https://github.com/lyapupastar-png/TabVPN/releases):
+Download the installer for your OS from the
+[v0.1.3 release](https://github.com/lyapupastar-png/TabVPN/releases/tag/v0.1.3)
+(installers have not changed since; the signed extension of the
+[latest release](https://github.com/lyapupastar-png/TabVPN/releases/latest) works with them):
 
 - **macOS** — `TabVPN-*.pkg`
 - **Windows** — `TabVPN-*-windows-setup.exe`
