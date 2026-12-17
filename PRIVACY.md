@@ -1,6 +1,6 @@
 # TabVPN Privacy Policy
 
-**Last updated:** September 2026
+**Last updated:** December 2026
 
 ## Data Collection
 
@@ -10,7 +10,7 @@ TabVPN does **not** collect, store, or transmit any personal data.
 
 - Routes traffic from specific browser tabs through the Tor network to bypass geo-blocking.
 - Creates an isolated Firefox Container for VPN tabs with separate cookies and sessions.
-- Communicates with a locally installed native application on your computer (`127.0.0.1`) to check the status of a local Tor client and request circuit changes.
+- Communicates with a locally installed native application on your computer (`127.0.0.1`) to check the status of a local Tor client and request circuit changes. If the local Tor client stays not ready for several seconds (for example after the computer wakes from sleep), the extension makes one request to the local Tor port (`127.0.0.1:9050`) and asks the native application to wake Tor up. This traffic never leaves your machine.
 
 ## What TabVPN Does NOT Do
 
