@@ -4,6 +4,18 @@
 
 const VPN_CONTAINER_NAME = "VPN";
 
+// Служебный запрос для пробуждения Tor. Tor без трафика засыпает
+// (dormant) и после сна компьютера может зависнуть на неполной
+// загрузке (bootstrap < 100%); расширение же держит вкладки, пока
+// Tor не "готов", — получался замкнутый круг: Tor ждёт запроса
+// приложения, расширение ждёт готовности Tor. Запрос на заведомо
+// некорректный .onion-адрес будит Tor, но отклоняется самим Tor
+// сразу и в сеть не уходит (проверено: Tor пишет "Tor is no longer
+// dormant", затем "Invalid onion hostname; rejecting"). Идёт только
+// через локальный SOCKS Tor, напрямую — никогда.
+const TOR_WAKE_URL = "http://tabvpnwake.onion/";
+const TOR_WAKE_SOCKS_PORT = 9050;
+
 let vpnContainerCookieStoreId = null;
 let torStatus = { ready: false, port: null };
 
@@ -57,6 +69,16 @@ browser.tabs.onRemoved.addListener((tabId) => {
 });
 
 function handleProxyRequest(requestInfo) {
+  // Пробуждение Tor: только фоновый запрос расширения (tabId -1) на
+  // точный служебный адрес, и только через SOCKS Tor.
+  if (requestInfo.tabId === -1 && requestInfo.url === TOR_WAKE_URL) {
+    return {
+      type: "socks",
+      host: "127.0.0.1",
+      port: TOR_WAKE_SOCKS_PORT,
+      proxyDNS: true,
+    };
+  }
   if (
     requestInfo.cookieStoreId === vpnContainerCookieStoreId &&
     torStatus.ready &&

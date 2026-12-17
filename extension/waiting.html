@@ -11,6 +11,7 @@
   h1 { font-size: 1.4rem; margin: 0 0 .75rem; }
   p { margin: .5rem 0; opacity: .85; }
   code { display: block; margin-top: 1rem; padding: .5rem .75rem; border-radius: 6px; background: color-mix(in srgb, CanvasText 8%, transparent); word-break: break-all; font-size: .85rem; }
+  button { margin-top: .75rem; padding: .45rem .9rem; font: inherit; border-radius: 6px; border: 1px solid color-mix(in srgb, CanvasText 30%, transparent); background: transparent; color: inherit; cursor: pointer; }
   .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: #8a4fd8; margin-right: .5rem; animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .2; } }
 </style>
@@ -20,6 +21,8 @@
   <h1><span class="dot"></span><span id="title"></span></h1>
   <p id="text"></p>
   <code id="addr"></code>
+  <p id="slow" hidden></p>
+  <button id="retry" type="button" hidden></button>
 </main>
 <script src="waiting.js"></script>
 </body>

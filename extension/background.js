@@ -21,6 +21,7 @@ function handleNativeMessage(message) {
     torStatus.port = message.port || null;
     updateBadge();
     if (typeof releaseWaitingTabs === "function") releaseWaitingTabs();
+    if (typeof noteTorStatus === "function") noteTorStatus();
   } else if (message.type === "error") {
     browser.browserAction.setBadgeText({ text: "" });
     browser.browserAction.setIcon({ path: "icons/earth-err.svg" });

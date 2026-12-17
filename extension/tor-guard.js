@@ -8,6 +8,47 @@ function torUsable() {
   return torStatus.ready && !!torStatus.port;
 }
 
+// Пробуждение зависшего/уснувшего Tor (см. TOR_WAKE_URL в proxy.js).
+// Tor, который долго не ждал приложений или пережил сон компьютера,
+// может остаться на bootstrap < 100% и не продолжать, пока не придёт
+// запрос; а мы ждём готовности — поэтому сами шлём безопасный
+// "будящий" запрос, когда Tor не готов дольше WAKE_AFTER_MS.
+const WAKE_AFTER_MS = 8000;
+const WAKE_EVERY_MS = 20000;
+let notReadySince = 0;
+let lastWakeAt = 0;
+
+function wakeTor() {
+  lastWakeAt = Date.now();
+  console.info("TabVPN: Tor не готов — отправляю будящий запрос (внутри Tor, в сеть не уходит)");
+  fetch(TOR_WAKE_URL, { mode: "no-cors", cache: "no-store" }).catch(() => {});
+  if (nativePort) {
+    try {
+      nativePort.postMessage({ command: "wake" });
+    } catch (err) {}
+  }
+}
+
+function noteTorStatus() {
+  if (torUsable()) {
+    notReadySince = 0;
+    return;
+  }
+  const now = Date.now();
+  if (!notReadySince) {
+    notReadySince = now;
+    return;
+  }
+  if (now - notReadySince < WAKE_AFTER_MS || now - lastWakeAt < WAKE_EVERY_MS) return;
+  wakeTor();
+}
+
+browser.runtime.onMessage.addListener((message, sender) => {
+  // Только от собственных страниц расширения (кнопка на waiting.html).
+  if (sender.id !== browser.runtime.id) return;
+  if (message && message.type === "tabvpn-wake-tor") wakeTor();
+});
+
 function isNetworkUrl(url) {
   return /^(https?|wss?):/i.test(url || "");
 }

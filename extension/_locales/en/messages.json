@@ -41,5 +41,11 @@
   },
   "waitingText": {
     "message": "The page will open automatically once Tor is ready. Nothing is sent without Tor."
+  },
+  "waitingSlow": {
+    "message": "Tor is taking longer than usual. TabVPN is nudging it awake — this usually takes a few seconds."
+  },
+  "waitingRetry": {
+    "message": "Wake Tor again"
   }
 }

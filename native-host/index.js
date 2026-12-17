@@ -76,6 +76,18 @@ function resolveCookiePath() {
   return COOKIE_CANDIDATES[COOKIE_CANDIDATES.length - 1];
 }
 
+// host.log раньше рос без предела (запись на каждый опрос статуса —
+// десятки мегабайт). При старте процесса ограничиваем размер: старый
+// лог переносится в host.log.1 (предыдущий host.log.1 затирается).
+const LOG_MAX_BYTES = 1024 * 1024;
+try {
+  if (fs.statSync(LOG_PATH).size > LOG_MAX_BYTES) {
+    fs.renameSync(LOG_PATH, LOG_PATH + '.1');
+  }
+} catch (err) {
+  // лога ещё нет или нет прав — ничего страшного
+}
+
 function log(line) {
   try {
     fs.appendFileSync(LOG_PATH, `[${new Date().toISOString()}] ${line}\n`);
@@ -156,11 +168,36 @@ function checkSocksListening() {
   });
 }
 
+// Tor, переживший сон компьютера или долго простоявший без трафика,
+// может "уснуть" (dormant) на неполной загрузке (напр. 75%,
+// enough_dirinfo) и не продолжать, пока приложение не пошлёт запрос.
+// Расширение при этом ждёт готовности Tor и трафик не шлёт — замкнутый
+// круг ("Tor подключается" бесконечно). SIGNAL ACTIVE — штатная
+// команда управления Tor (с 0.4.4), снимающая dormant-режим; для уже
+// работающего Tor безвредна.
+const WAKE_MIN_INTERVAL_MS = 10000;
+let lastWakeAt = 0;
+let lastReady = null;
+
+async function wakeTor(reason) {
+  lastWakeAt = Date.now();
+  const res = await sendControlCommand('SIGNAL ACTIVE');
+  log('SIGNAL ACTIVE (' + reason + '): ' + (res.ok ? 'ok' : 'ошибка — ' + res.error));
+  return res.ok;
+}
+
 async function requestStatus() {
   const socksUp = await checkSocksListening();
   if (!socksUp) return { ready: false, port: null };
   const bootstrap = await sendControlCommand('GETINFO status/bootstrap-phase');
   const ready = bootstrap.ok && /PROGRESS=100/.test(bootstrap.raw);
+  if (bootstrap.ok && !ready && Date.now() - lastWakeAt >= WAKE_MIN_INTERVAL_MS) {
+    await wakeTor('Tor не дошёл до 100%: ' + (bootstrap.raw.match(/PROGRESS=\d+ TAG=\w+/) || ['?'])[0]);
+  }
+  if (ready !== lastReady) {
+    lastReady = ready;
+    log('Готовность Tor: ' + (ready ? 'да' : 'нет'));
+  }
   return { ready, port: ready ? SOCKS_PORT : null };
 }
 
@@ -204,11 +241,15 @@ function sendMessage(obj) {
 
 async function handleMessage(message) {
   if (!message || typeof message.command !== 'string') return;
-  log('Команда от расширения: ' + message.command);
+  // status приходит каждые 2–10 с — его не логируем (раньше это давало
+  // десятки мегабайт host.log); важные события пишутся отдельно.
+  if (message.command !== 'status') log('Команда от расширения: ' + message.command);
 
   if (message.command === 'status') {
     const { ready, port } = await requestStatus();
     sendMessage({ type: 'status', ready, port });
+  } else if (message.command === 'wake') {
+    await wakeTor('запрос расширения');
   } else if (message.command === 'newCircuit') {
     const { ok, error } = await requestNewCircuit();
     sendMessage({ type: 'newCircuitResult', ok, error });
