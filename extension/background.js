@@ -20,6 +20,7 @@ function handleNativeMessage(message) {
     torStatus.ready = !!message.ready;
     torStatus.port = message.port || null;
     updateBadge();
+    if (typeof releaseWaitingTabs === "function") releaseWaitingTabs();
   } else if (message.type === "error") {
     browser.browserAction.setBadgeText({ text: "" });
     browser.browserAction.setIcon({ path: "icons/earth-err.svg" });
@@ -222,8 +223,25 @@ function retryTab(tabId) {
 function armHangTimer(tabId) {
   const state = retryState.get(tabId) || { attempts: 0, hangTimer: null };
   if (state.hangTimer) clearTimeout(state.hangTimer);
-  state.hangTimer = setTimeout(() => {
+  state.hangTimer = setTimeout(async () => {
     console.warn("TabVPN: HANG TIMEOUT вкладка", tabId, "—", HANG_TIMEOUT_MS / 1000, "с без ответа, inCfChallenge:", inCfChallenge(tabId));
+    // Страница, которую Firefox уже полностью загрузил (status=complete,
+    // обычный http(s)-URL), не "висит": таймер сработал ложно (сигнал
+    // "сервер ответил" до него не дошёл), а перезагрузка с новой цепочкой
+    // Tor только ломает рабочую страницу (SoundCloud: перезагрузка через
+    // ~15-20 с после полной загрузки). Реально зависшая загрузка имеет
+    // status=loading и перезагружается как раньше.
+    try {
+      const tab = await browser.tabs.get(tabId);
+      if (tab.status === "complete" && /^https?:/i.test(tab.url || "")) {
+        console.warn("TabVPN: вкладка", tabId, "уже загружена (status=complete) — перезагрузка по HANG пропущена:", tab.url);
+        clearRetryState(tabId);
+        return;
+      }
+    } catch (err) {
+      clearRetryState(tabId); // вкладка уже закрыта
+      return;
+    }
     retryTab(tabId);
   }, HANG_TIMEOUT_MS);
   retryState.set(tabId, state);
@@ -232,6 +250,7 @@ function armHangTimer(tabId) {
 browser.webNavigation.onBeforeNavigate.addListener(async (details) => {
   if (details.frameId !== 0) return;
   if (!(await isVpnTab(details.tabId))) return;
+  if (!torStatus.ready || !/^https?:/i.test(details.url)) return;
   injectVpnFingerprintOverride(details.tabId); // navigator.userAgent/platform/language — см. proxy.js
   if (CF_CHALLENGE_URL_RE.test(details.url)) markCfChallenge(details.tabId);
   if (inCfChallenge(details.tabId)) return; // не взводим таймер зависания в окне капчи
@@ -291,6 +310,7 @@ browser.webRequest.onErrorOccurred.addListener(
     if (details.cookieStoreId !== vpnContainerCookieStoreId) return;
     const state = retryState.get(details.tabId);
     if (state && state.hangTimer) clearTimeout(state.hangTimer);
+    if (!torStatus.ready) return;
     if (inCfChallenge(details.tabId) || CF_CHALLENGE_URL_RE.test(details.url)) {
       // Сетевой сбой прямо во время прохождения капчи — не рвём
       // цепочку, иначе теряем шанс на cf_clearance для уже решённой

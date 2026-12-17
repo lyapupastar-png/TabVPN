@@ -29,5 +29,17 @@
         "content": "$1"
       }
     }
+  },
+  "contextMenuNewVpnTab": {
+    "message": "New VPN tab"
+  },
+  "commandNewVpnTab": {
+    "message": "Open a new blank tab routed through TabVPN"
+  },
+  "waitingTitle": {
+    "message": "Tor is connecting"
+  },
+  "waitingText": {
+    "message": "The page will open automatically once Tor is ready. Nothing is sent without Tor."
   }
 }

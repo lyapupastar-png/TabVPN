@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "__MSG_extensionName__",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "icons": {
@@ -33,11 +33,16 @@
     "<all_urls>"
   ],
   "background": {
-    "scripts": ["proxy.js", "webrtc-guard.js", "contextmenu.js", "background.js"],
+    "scripts": ["proxy.js", "webrtc-guard.js", "contextmenu.js", "background.js", "tor-guard.js"],
     "persistent": true
   },
   "browser_action": {
     "default_title": "TabVPN",
     "default_icon": "icons/earth.svg"
+  },
+  "commands": {
+    "new-vpn-tab": {
+      "description": "__MSG_commandNewVpnTab__"
+    }
   }
 }

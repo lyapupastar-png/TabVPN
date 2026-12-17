@@ -29,5 +29,17 @@
         "content": "$1"
       }
     }
+  },
+  "contextMenuNewVpnTab": {
+    "message": "Новая вкладка через VPN"
+  },
+  "commandNewVpnTab": {
+    "message": "Открыть новую пустую вкладку через TabVPN"
+  },
+  "waitingTitle": {
+    "message": "Tor подключается"
+  },
+  "waitingText": {
+    "message": "Страница откроется сама, как только Tor будет готов. Без Tor ничего не отправляется."
   }
 }
